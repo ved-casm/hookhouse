@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "missing fields" }, { status: 400 });
   }
 
-  const apiKey = process.env.BREVO_API_KEY;
+  const apiKey = process.env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g, "");
   const owner = process.env.CONTACT_EMAIL || "hookhousebypragya@gmail.com";
   if (!apiKey) return Response.json({ error: "email not configured" }, { status: 500 });
 
