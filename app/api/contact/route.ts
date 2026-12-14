@@ -1,4 +1,3 @@
-import nodemailer from "nodemailer";
 import { clientThankYou, ownerNotification, type Brief } from "@/lib/emails";
 
 export const runtime = "nodejs";
@@ -24,9 +23,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "missing fields" }, { status: 400 });
   }
 
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) return Response.json({ error: "email not configured" }, { status: 500 });
+  const apiKey = process.env.BREVO_API_KEY;
+  const owner = process.env.CONTACT_EMAIL || "hookhousebypragya@gmail.com";
+  if (!apiKey) return Response.json({ error: "email not configured" }, { status: 500 });
 
   const sentAt = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
   const d: Brief = {
@@ -34,21 +33,19 @@ export async function POST(req: Request) {
     message: esc(raw.message).replace(/\n/g, "<br>"), sent_at: sentAt,
   };
 
-  const transporter = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
-  const from = `"Hookhouse" <${user}>`;
-  const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ");
+  const oneLine = (x: string) => x.replace(/[\r\n]+/g, " ");
+  const send = async (to: { email: string; name?: string }, replyTo: string, subject: string, htmlContent: string) => {
+    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ sender: { name: "Hookhouse", email: owner }, to: [to], replyTo: { email: replyTo }, subject: oneLine(subject), htmlContent }),
+    });
+    if (!r.ok) throw new Error(`Brevo ${r.status}: ${await r.text()}`);
+  };
 
   try {
-    await transporter.sendMail({
-      from, to: user, replyTo: raw.email,
-      subject: oneLine(`New brief from ${raw.name} (${raw.brand})`),
-      html: ownerNotification(d),
-    });
-    await transporter.sendMail({
-      from, to: raw.email, replyTo: user,
-      subject: oneLine(`Thanks ${raw.name}! Hookhouse got your brief`),
-      html: clientThankYou(d),
-    });
+    await send({ email: owner, name: "Hookhouse" }, raw.email, `New brief from ${raw.name} (${raw.brand})`, ownerNotification(d));
+    await send({ email: raw.email, name: raw.name }, owner, `Thanks ${raw.name}! Hookhouse got your brief`, clientThankYou(d));
     return Response.json({ ok: true });
   } catch (err) {
     console.error("contact mail failed", err);

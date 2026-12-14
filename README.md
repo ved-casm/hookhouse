@@ -7,10 +7,10 @@ Next.js site for Hookhouse (UGC ads). Pop-art scrapbook design, videos by catego
 - Files: `public/videos` (name.mp4 + name.jpg poster), `public/creatives`
 - Email designs: `lib/emails.ts`
 
-## Email setup (free, Gmail)
-Set these environment variables in Vercel (Project → Settings → Environment Variables):
-- `GMAIL_USER` = hookhousebypragya@gmail.com
-- `GMAIL_APP_PASSWORD` = 16-letter Google App Password
+## Email setup (free, Brevo)
+1. Sign up at brevo.com and verify hookhousebypragya@gmail.com as a sender.
+2. Create an API key (SMTP & API → API keys).
+3. In Vercel (Project → Settings → Environment Variables) add `BREVO_API_KEY`.
 
 ## Run locally
 npm install
